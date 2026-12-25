@@ -1,0 +1,22 @@
+{
+  "name": "lep-guide",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "packageManager": "pnpm@12.3.4",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build --base=/lep-guide/",
+    "preview": "vite preview",
+    "boa-index": "node scripts/boa-index.mjs"
+  },
+  "dependencies": {
+    "@solidjs/web": "^2.0.3",
+    "maplibre-gl": "^5.24.1",
+    "solid-js": "^2.0.3"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "^3.0.1",
+    "vite": "^8.3.8"
+  }
+}
