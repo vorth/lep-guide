@@ -1,11 +1,12 @@
 import { For, Match, Show, Switch } from 'solid-js';
 import { taxonUrl } from './inaturalist.js';
-import { TAXON_TYPE } from './compare.js';
+import { TAXON_TYPE } from './compareList.js';
 
 // The search results: a grid of the taxa observed, most observed first.  props.result is
-//  { status: 'idle' | 'loading' | 'error' | 'done', total, taxa, error }.
+//  { status: 'idle' | 'loading' | 'error' | 'done', total, taxa, error }; props.onCompare( taxon ),
+//  if given, sends a result to the compare screen.
 
-// Dragging a tile carries its taxon, for the comparison panel, as well as its link
+// Dragging a tile carries its taxon, for the compare screen, as well as its link
 const dragStart = ( e, taxon ) =>
 {
   const url = taxonUrl( taxon.id );
@@ -28,6 +29,10 @@ const Tile = props => (
       <span class="common">{ props.taxon.commonName ?? '' }</span>
       <span class="scientific">{ props.taxon.name }</span>
     </a>
+    <Show when={ props.onCompare }>
+      <button type="button" class="send-compare" title="Add to the comparison" aria-label={ `Add ${ props.taxon.name } to the comparison` }
+        onClick={ () => props.onCompare( props.taxon ) }>+</button>
+    </Show>
   </li>
 );
 
@@ -46,7 +51,7 @@ export const Results = props => (
         </Show>
         <div class="scroller">
           <ul class="grid">
-            <For each={ props.result.taxa }>{ t => <Tile taxon={ t } /> }</For>
+            <For each={ props.result.taxa }>{ t => <Tile taxon={ t } onCompare={ props.onCompare } /> }</For>
           </ul>
         </div>
       </Match>

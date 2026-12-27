@@ -2,15 +2,21 @@
 
 A web page for identifying butterflies (and later moths) from when and where they were seen. It doesn't identify anything itself: it shows photos of the species that iNaturalist users have recorded near that place at that time of year, in any year, most often seen first.
 
-It runs entirely in the browser and has no server of its own.
+It has a second screen for comparing mounted specimen photos from [Butterflies of America](https://www.butterfliesofamerica.com/) (BoA) side by side.
+
+The compare screen needs Vite's dev server, which fetches what it needs from BoA, so it only works when the app runs on your own computer. The explorer also works as a static site (it's published on GitHub Pages), without the compare screen or the buttons that lead to it.
 
 ## Using it
 
-- **When:** scroll the calendar (drag it, use the mouse wheel, or use the arrow keys) to put a week in the middle, or click a week to move it there. The slider sets how many weeks on either side to include. The highlighted window always covers exactly those weeks, so the calendar stretches or squeezes to fit.
+- **When:** scroll the calendar (drag it, use the mouse wheel, or use the arrow keys) to put a week in the middle, or click a week to move it there. The slider (or the mouse wheel over it) sets how many weeks on either side to include, more towards the bottom. The highlighted window always covers exactly those weeks: the calendar stretches or squeezes to fit, down to ± 1 week and out to a year, and beyond those the window shrinks or grows instead.
 - **Where:** drag the map under the circle, or click a point to move it to the centre. Zooming changes the circle's radius on the ground.
-- **Taxon:** start typing a name to search iNaturalist's taxa. The default is butterflies (Papilionoidea).
-- **Compare** (screens at least 1200px wide): drag search results into the area on the right. Each one opens a panel that shows the species' [Butterflies of America](https://www.butterfliesofamerica.com/) pages, with up to three panels stacked one above another. A panel starts on the species' range map; its menu switches to a subspecies' specimen photos or, for a species with no subspecies, the species' own photos. Drop the same species twice to compare two of its subspecies. × closes a panel.
-- **Search:** shows the results and puts the settings in the page's URL, so you can bookmark or share the search. Opening a link that has settings in it runs the search straight away.
+- **Base taxon:** start typing a name to search iNaturalist's taxa, or use **Browse Taxonomy…** (or ↑ in the field) to move up and down iNaturalist's taxonomy from the current taxon. Dropping an iNaturalist taxon link on the field browses from that taxon. The default is butterflies (Papilionoidea).
+- **Compare:** the + on a result adds it to the compare screen (a species with subspecies adds each of its subspecies). **Compare specimens ↗** opens that screen in a window of its own; results can also be dragged onto it.
+- **Results** follow the settings: they're searched again once the calendar or map has been still for a moment (so a drag or zoom is searched when it stops, not along the way), or as soon as a taxon is chosen. Each search puts the settings in the page's URL, so you can bookmark or share it.
+
+## The compare screen
+
+At `/compare`: one column per species or subspecies, each with its BoA pinned specimen photos and then its type specimen photos. Clicking a photo opens its BoA page. **Dorsal** / **Ventral** switches every column to that side. **Add taxon…** opens BoA's taxonomy to pick from. Drag a column's header to move it; × closes it. The columns are remembered, and shared by every window of the app. The details are in [docs/compare-spec.md](docs/compare-spec.md).
 
 ## URL parameters
 
@@ -27,11 +33,17 @@ It runs entirely in the browser and has no server of its own.
 ```sh
 pnpm install
 pnpm dev
-pnpm build
 ```
 
-The comparison panel uses `src/boa-index.json`, an index of Butterflies of America's [US & Canada images page](https://www.butterfliesofamerica.com/US-Can-images.htm). BOA doesn't allow other sites to fetch its pages, so the app can't read the page itself. To update the index, run `pnpm boa-index` and commit the result.
+Then open the address it prints.
 
-Pushing to `main` builds the site and publishes it to GitHub Pages under `/lep-guide/`.
+Butterflies of America doesn't allow other sites to fetch its pages, so the dev server does it for the app (`boa-server.js`):
 
-Built with SolidJS 2.0 and Vite. Maps use MapLibre GL with OpenFreeMap tiles, and the data comes from the [iNaturalist API](https://api.inaturalist.org/v1/docs/).
+- `/boa/taxonomy.json` is BoA's taxonomy, from its [US & Canada images page](https://www.butterfliesofamerica.com/US-Can-images.htm): each taxon's rank, name, common name, thumbnails page and iNaturalist id. It's kept in `.cache/` and refreshed after a day; delete the file to refresh it sooner.
+- `/boa/specimens?thumbs=<thumbnails page>` is a taxon's type and pinned specimen photos, with their labels.
+- `/boa/ranges?map=<range map page>` is each subspecies' range as H3 cells, from the data behind BoA's range map. Nothing uses it at the moment.
+- `/boa/status` answers `{ "ok": true }`. The app asks for it once, and shows its BoA features only if it answers.
+
+`pnpm build` makes the static site for GitHub Pages (under `/lep-guide/`), and `pnpm preview` serves it, without the BoA routes. Pushing to `main` builds and publishes it to the `gh-pages` branch (`.github/workflows/main.yml`).
+
+Built with SolidJS 2.0 and Vite. Maps use MapLibre GL with OpenFreeMap tiles, ranges are compared with [H3](https://h3geo.org/), and the data comes from the [iNaturalist API](https://api.inaturalist.org/v1/docs/).

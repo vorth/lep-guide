@@ -3,26 +3,35 @@ import { createEffect, createMemo, createSignal, onCleanup, onSettled, Show } fr
 import './App.css';
 import { isoWeek, nearbyTaxa, weeksAround } from './inaturalist.js';
 import {
-  hasUrlSettings, km, locateDevice, place, saveSettings, taxon, time, weeks, writeUrl,
+  km, locateDevice, place, saveSettings, taxon, time, weeks, writeUrl,
 } from './settings.js';
 import { TimeChooser } from './TimeChooser.jsx';
 import { PlaceChooser } from './PlaceChooser.jsx';
 import { TaxonPicker } from './TaxonPicker.jsx';
 import { Results } from './Results.jsx';
-import { Compare } from './Compare.jsx';
+import { boaAvailable } from './boa.js';
+import { compareInatTaxon, openCompareWindow } from './compareList.js';
 
-// Wide enough for the comparison panel beside the rest
-const WIDE = '(min-width: 1200px)';
+const MESSAGE_MS = 4000;
+// How long the settings must stay unchanged (by dragging or zooming) before they're searched
+const SETTLE_MS = 200;
 
 export const App = () =>
 {
   const [ result, setResult ] = createSignal( { status: 'idle' } );
-  const wideQuery = matchMedia( WIDE );
-  const [ wide, setWide ] = createSignal( wideQuery.matches );
-  const wideChange = e => setWide( e.matches );
-  wideQuery .addEventListener( 'change', wideChange );
-  onCleanup( () => wideQuery .removeEventListener( 'change', wideChange ) );
+  const [ message, setMessage ] = createSignal( null );
+  let messageTimer;
+  onCleanup( () => clearTimeout( messageTimer ) );
   let searchRun = 0;
+
+  // Send a result to the compare screen
+  const compare = async t =>
+  {
+    const text = await compareInatTaxon( t );
+    setMessage( text );
+    clearTimeout( messageTimer );
+    messageTimer = setTimeout( () => setMessage( null ), MESSAGE_MS );
+  }
 
   // The search the settings describe, and a key that tells whether it's been done already
   const query = createMemo( () => {
@@ -38,15 +47,19 @@ export const App = () =>
       weeks: weeksAround( isoWeek( t .getFullYear(), t .getMonth() + 1, t .getDate() ), r, r ),
     };
   } );
-  const queryKey = () => JSON.stringify( query() );
-  const [ searchedKey, setSearchedKey ] = createSignal( null );
+  const queryKey = createMemo( () => JSON.stringify( query() ) );
+  let searchedKey = null;
+  let searchTimer;
+  onCleanup( () => clearTimeout( searchTimer ) );
 
   const search = async () =>
   {
+    clearTimeout( searchTimer );
     const q = query();
     const key = queryKey();
+    if ( key === searchedKey ) return;
     writeUrl();
-    setSearchedKey( key );
+    searchedKey = key;
     const thisSearch = ++searchRun;
     setResult( { status: 'loading' } );
     try {
@@ -56,23 +69,30 @@ export const App = () =>
       if ( thisSearch !== searchRun ) return;
       setResult( { status: 'error', error: e.message } );
       // So it can be tried again
-      setSearchedKey( null );
+      searchedKey = null;
     }
   }
 
+  // Each change of the settings restarts the wait, so a drag or zoom is searched once it stops
+  createEffect( queryKey, () => {
+    clearTimeout( searchTimer );
+    searchTimer = setTimeout( search, SETTLE_MS );
+  } );
+
   createEffect( () => ( { place: place(), km: km(), weeks: weeks(), taxon: taxon() } ), saveSettings );
 
-  onSettled( () => {
-    locateDevice();
-    // A shared or bookmarked link shows its results straight away
-    if ( hasUrlSettings ) search();
-  } );
+  onSettled( locateDevice );
 
   return (
     <div class="app">
       <main>
         <header class="app-header">
-          <h1>Lep Guide</h1>
+          <div class="title-row">
+            <h1>Lep Guide</h1>
+            <Show when={ boaAvailable() }>
+              <button type="button" class="small open-compare" onClick={ openCompareWindow }>Compare specimens ↗</button>
+            </Show>
+          </div>
           <p>What has been seen here at this time of year?</p>
         </header>
         <div class="choosers">
@@ -81,12 +101,11 @@ export const App = () =>
         </div>
         <div class="search-bar">
           <TaxonPicker onChoose={ search } />
-          <button type="button" class="search" onClick={ search } disabled={ queryKey() === searchedKey() }>Search</button>
         </div>
-        <Results result={ result() } />
+        <Results result={ result() } onCompare={ boaAvailable() ? compare : null } />
       </main>
-      <Show when={ wide() }>
-        <Compare />
+      <Show when={ message() }>
+        <p class="toast" role="status">{ message() }</p>
       </Show>
     </div>
   );

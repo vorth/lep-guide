@@ -1,5 +1,6 @@
 // The parts of iNaturalist's API (https://api.inaturalist.org/v1/docs/) that the guide uses:
-//  which taxa have been observed near a place at a time of year, and taxon search by name.
+//  which taxa have been observed near a place at a time of year, taxon search by name, and the
+//  taxonomy, a branch at a time.
 //  Adapted from lepido's inaturalist.js.
 
 const API = 'https://api.inaturalist.org/v1';
@@ -77,11 +78,39 @@ const getTaxon = async id =>
 /** One taxon by id: { id, name, rank, commonName, photoUrl } */
 export const fetchTaxon = async id => brief( await getTaxon( id ) );
 
-/** Those above a taxon (not "Life"), most general first, then the taxon: [ { id, name, rank, commonName, photoUrl } ] */
-export const fetchLineage = async id =>
+// The top of iNaturalist's tree
+export const LIFE_ID = 48460;
+// The most taxa the API looks up at once
+const MAX_IDS = 30;
+
+const node = t => ( { ...brief( t ), parentId: t.parent_id ?? null } );
+const byName = ( a, b ) => a.name .localeCompare( b.name );
+
+// Taxa with their children, for this session, keyed by id.  Failures aren't kept.
+const branchCache = new Map();
+
+/**
+ * Taxa with their active children, for browsing the tree, in the order of `ids`:
+ *  [ { id, name, rank, commonName, photoUrl, parentId, ancestorIds, children: [ { ...without
+ *  ancestorIds and children } ] } ].  ancestorIds runs from Life down to the taxon's parent.
+ */
+export const fetchBranches = ids =>
 {
-  const taxon = await getTaxon( id );
-  return [ ...( taxon.ancestors ?? [] ), taxon ] .map( brief );
+  const missing = [ ...new Set( ids ) ] .filter( id => ! branchCache .has( id ) );
+  for ( let i = 0; i < missing.length; i += MAX_IDS ) {
+    const batch = missing .slice( i, i + MAX_IDS );
+    const found = get( `/taxa/${ batch .join( ',' ) }`, {} ) .then( data => new Map( data.results .map( t => [ t.id, {
+      ...node( t ),
+      ancestorIds: ( t.ancestor_ids ?? [] ) .filter( a => a !== t.id ),
+      children: ( t.children ?? [] ) .filter( c => c.is_active !== false ) .map( node ) .sort( byName ),
+    } ] ) ) );
+    for ( const id of batch ) {
+      const branch = found .then( m => m .get( id ) ?? Promise .reject( new Error( `No taxon ${ id }` ) ) );
+      branchCache .set( id, branch );
+      branch .catch( () => branchCache .delete( id ) );
+    }
+  }
+  return Promise.all( ids .map( id => branchCache .get( id ) ) );
 }
 
 // ISO 8601 week number (1-53) of a calendar date

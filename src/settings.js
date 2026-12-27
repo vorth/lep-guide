@@ -59,9 +59,6 @@ const initialTaxon = urlTaxonId === undefined ? stored.taxon ?? BUTTERFLIES
   // The name arrives later
   : { id: urlTaxonId, name: `Taxon ${ urlTaxonId }`, rank: '', commonName: null };
 
-/** Whether the page was opened with any search settings in its URL */
-export const hasUrlSettings = [ 't', 'lat', 'lng', 'km', 'wks', 'taxon' ] .some( p => params .has( p ) );
-
 export const [ time, setTime ] = createSignal( initialTime() );
 export const [ place, setPlace ] = createSignal( initialPlace );
 export const [ km, setKm ] = createSignal(

@@ -5,13 +5,13 @@
   "type": "module",
   "packageManager": "pnpm@12.3.4",
   "scripts": {
-    "dev": "vite --host",
+    "dev": "vite",
     "build": "vite build --base=/lep-guide/",
-    "preview": "vite preview",
-    "boa-index": "node scripts/boa-index.mjs"
+    "preview": "vite preview --base=/lep-guide/"
   },
   "dependencies": {
     "@solidjs/web": "^2.0.3",
+    "h3-js": "^4.5.0",
     "maplibre-gl": "^5.24.1",
     "solid-js": "^2.0.3"
   },
