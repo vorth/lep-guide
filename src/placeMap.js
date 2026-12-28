@@ -14,6 +14,8 @@ const EARTH_CIRCUMFERENCE_M = 40075016.686;
 const WORLD_PX = 512;
 const MAX_ZOOM = 19;
 const PAN_MS = 400;
+const OBSERVATIONS = 'observations';
+const INAT_ATTRIBUTION = '<a href="https://www.inaturalist.org" target="_blank" rel="noopener">iNaturalist</a>';
 
 const metresPerPixel = ( latitude, zoom ) =>
   ( EARTH_CIRCUMFERENCE_M * Math.cos( ( latitude * Math.PI ) / 180 ) ) / ( WORLD_PX * 2 ** zoom );
@@ -21,7 +23,8 @@ const metresPerPixel = ( latitude, zoom ) =>
 /**
  * Show the map in `mapEl`, centred on `start` ({ lat, lng, km }).  The host has
  * change( { lat, lng, km }, settled ), called as the map moves (settled when it stops), and
- * user(), called when the user starts moving the map.  Returns moveTo( { lat, lng } ).
+ * user(), called when the user starts moving the map.  Returns moveTo( { lat, lng } ) and
+ * showObservations( tilesUrl ), which draws a raster tile layer over the map (null for none).
  */
 export const createPlaceMap = ( mapEl, start, host ) =>
 {
@@ -80,5 +83,27 @@ export const createPlaceMap = ( mapEl, start, host ) =>
   const moveTo = ( { lat, lng } ) =>
     map .easeTo( { center: [ lng, lat ], duration: reducedMotion() ? 0 : PAN_MS } );
 
-  return { moveTo };
+  // Layers can be added only once the style has loaded
+  let loaded = false;
+  let observations = null;
+  const drawObservations = () =>
+  {
+    if ( map .getLayer( OBSERVATIONS ) ) map .removeLayer( OBSERVATIONS );
+    if ( map .getSource( OBSERVATIONS ) ) map .removeSource( OBSERVATIONS );
+    if ( ! observations ) return;
+    map .addSource( OBSERVATIONS, { type: 'raster', tiles: [ observations ], tileSize: 256, attribution: INAT_ATTRIBUTION } );
+    map .addLayer( { id: OBSERVATIONS, type: 'raster', source: OBSERVATIONS } );
+  }
+  map .on( 'load', () => {
+    loaded = true;
+    drawObservations();
+  } );
+  const showObservations = tilesUrl =>
+  {
+    if ( tilesUrl === observations ) return;
+    observations = tilesUrl;
+    if ( loaded ) drawObservations();
+  }
+
+  return { moveTo, showObservations };
 }

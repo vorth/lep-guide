@@ -8,6 +8,8 @@ import { reducedMotion } from './motion.js';
 //  rows in view; past those the window itself shrinks or grows.  The chosen week is the one in
 //  the middle; dragging, the wheel or the arrow keys scroll, and a click brings that week to the
 //  middle.  The wheel over the radius slider changes the radius.  Rows are numbered by weeks since the Monday of 5 Jan 1970.
+//  props.observations, if given, is a Map from 'month-day' to a number of observations, which each
+//  day shows as a circle centred on its top left corner, its area in proportion.
 
 // The window's share of the calendar's height, which is set by the layout, between the zoom limits
 const WINDOW_SHARE = 0.5;
@@ -101,13 +103,13 @@ const Week = props =>
           'year-top': d .getUTCMonth() === 0 && d .getUTCDate() <= 7,
           'year-left': d .getUTCMonth() === 0 && d .getUTCDate() === 1,
           'today': d .getTime() === today * DAY_MS,
-        } ] }>{ d .getUTCDate() }</span>
+        } ] } style={ { '--dot': props.dot( `${ d .getUTCMonth() + 1 }-${ d .getUTCDate() }` ) } }>{ d .getUTCDate() }</span>
       ) ) }
     </div>
   );
 }
 
-export const TimeChooser = () =>
+export const TimeChooser = props =>
 {
   let viewEl;
   const today = dayNumber( new Date() );
@@ -136,6 +138,9 @@ export const TimeChooser = () =>
   const yearTurns = createMemo( () => [ ...new Set( months()
     .filter( m => m % 12 === 0 || m % 12 === 11 ) .map( m => m + ( m % 12 === 11 ? 1 : 0 ) ) ) ] );
   const selected = createMemo( () => dayDate( mondayOf( weekIndex( time() ) ) ) );
+  // A day's circle's radius, as a share of the largest, which is for the most observed day
+  const most = createMemo( () => props.observations ? Math .max( 0, ...props.observations .values() ) : 0 );
+  const dot = monthDay => most() ? Math .sqrt( ( props.observations .get( monthDay ) ?? 0 ) / most() ) : 0;
 
   // Animated scrolling, cancelled by any new scrolling
   let frame = 0;
@@ -264,7 +269,7 @@ export const TimeChooser = () =>
             onPointerDown={ pointerDown } onPointerMove={ pointerMove }
             onPointerUp={ pointerUp } onPointerCancel={ pointerUp } onKeyDown={ keyDown }>
             <Repeat count={ count() } from={ first() }>
-              { week => <Week week={ week } today={ () => today } height={ rowH }
+              { week => <Week week={ week } today={ () => today } height={ rowH } dot={ dot }
                 top={ () => rowTop( week ) } /> }
             </Repeat>
             <Show when={ compact() }>

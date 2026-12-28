@@ -10,6 +10,31 @@ const MAX_RESULTS = 500;
 
 export const taxonUrl = id => `https://www.inaturalist.org/taxa/${ id }`;
 
+// The filters of a nearbyTaxa search, as API (and website) parameters
+const nearbyParams = ( { taxonId, latitude, longitude, radiusKm, weeks } ) =>
+{
+  const params = {
+    taxon_id: String( taxonId ),
+    lat: latitude.toFixed( 4 ),
+    lng: longitude.toFixed( 4 ),
+    radius: String( radiusKm ),
+    verifiable: 'true',
+  };
+  if ( weeks ) params.week = weeks .join( ',' );
+  return params;
+}
+
+/** The iNaturalist page of the observations of taxonId that a nearbyTaxa search counted */
+export const observationsUrl = ( search, taxonId ) =>
+  `https://www.inaturalist.org/observations?${ new URLSearchParams( nearbyParams( { ...search, taxonId } ) ) }`;
+
+/**
+ * A map tile URL template ({z}/{x}/{y}) for iNaturalist's 256-pixel tiles of dots, in `color`, at the
+ * observations of taxonId that a nearbyTaxa search counted
+ */
+export const observationTilesUrl = ( search, taxonId, color ) =>
+  `${ API }/points/{z}/{x}/{y}.png?${ new URLSearchParams( { ...nearbyParams( { ...search, taxonId } ), color } ) }`;
+
 const get = async ( path, params ) =>
 {
   const response = await fetch( `${ API }${ path }?${ new URLSearchParams( params ) }`,
@@ -34,17 +59,9 @@ const nearbyCache = new Map();
  * null for the whole year), most observed first:
  * { total, taxa: [ { id, name, rank, commonName, count, photoUrl } ] }
  */
-export const nearbyTaxa = ( { taxonId, latitude, longitude, radiusKm, weeks } ) =>
+export const nearbyTaxa = search =>
 {
-  const params = {
-    taxon_id: String( taxonId ),
-    lat: latitude.toFixed( 4 ),
-    lng: longitude.toFixed( 4 ),
-    radius: String( radiusKm ),
-    verifiable: 'true',
-    per_page: String( MAX_RESULTS ),
-  };
-  if ( weeks ) params.week = weeks .join( ',' );
+  const params = { ...nearbyParams( search ), per_page: String( MAX_RESULTS ) };
   const key = JSON.stringify( params );
   let result = nearbyCache.get( key );
   if ( ! result ) {
@@ -57,6 +74,38 @@ export const nearbyTaxa = ( { taxonId, latitude, longitude, radiusKm, weeks } ) 
     } ) );
     nearbyCache.set( key, result );
     result .catch( () => nearbyCache.delete( key ) );
+  }
+  return result;
+}
+
+// Observed-day counts for this session, keyed by query.  Failures aren't kept.
+const daysCache = new Map();
+// Before any observation; the histogram starts at the first one
+const EARLIEST = '1800-01-01';
+
+/**
+ * How many observations of taxonId there are near a nearbyTaxa search's spot on each day of the
+ * year, in any year: a Map from 'month-day' (as in '7-4') to count, without the days with none
+ */
+export const observedDays = ( search, taxonId ) =>
+{
+  const { week, ...near } = nearbyParams( { ...search, taxonId } );
+  const params = { ...near, date_field: 'observed', interval: 'day', d1: EARLIEST, d2: new Date() .toISOString() .slice( 0, 10 ) };
+  const key = JSON.stringify( near );
+  let result = daysCache.get( key );
+  if ( ! result ) {
+    result = get( '/observations/histogram', params ) .then( data => {
+      const counts = new Map();
+      for ( const [ date, count ] of Object.entries( data.results.day ) ) {
+        if ( ! count ) continue;
+        const [ , month, day ] = date .split( '-' ) .map( Number );
+        const md = `${ month }-${ day }`;
+        counts .set( md, ( counts .get( md ) ?? 0 ) + count );
+      }
+      return counts;
+    } );
+    daysCache.set( key, result );
+    result .catch( () => daysCache.delete( key ) );
   }
   return result;
 }

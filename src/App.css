@@ -14,6 +14,9 @@
   --year-text: #9ea2a3;
   --window: rgba(180, 83, 9, 0.08);
   --today: #2563eb;
+  --selected: #db2777;
+  /* The selected taxon's observations, on the map and the calendar */
+  --dots: #db2777;
   color-scheme: light dark;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   color: var(--text);
@@ -36,6 +39,7 @@
     --year-text: #6a6f76;
     --window: rgba(245, 158, 11, 0.12);
     --today: #60a5fa;
+    --selected: #f472b6;
   }
 }
 
@@ -163,6 +167,8 @@ button.small:hover { border-color: var(--accent); }
   left: 0;
   right: 0;
   will-change: transform;
+  /* For the days' widths, below */
+  container-type: inline-size;
 }
 
 .day {
@@ -177,6 +183,23 @@ button.small:hover { border-color: var(--accent); }
   overflow: hidden;
   border-top: 1px solid var(--grid-line);
   border-left: 1px solid var(--grid-line);
+}
+/* A day's observations: a circle on its top left corner, at most as big as the day's shorter side */
+.day {
+  position: relative;
+  z-index: 0;
+}
+.day::before {
+  --r: calc(var(--dot, 0) * min(var(--row-h), (100cqw - 4.5rem) / 7));
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--r));
+  top: calc(-1 * var(--r));
+  width: calc(2 * var(--r));
+  height: calc(2 * var(--r));
+  border-radius: 50%;
+  background: var(--dots);
+  z-index: -1;
 }
 .day:last-child { border-right: 1px solid var(--grid-line); }
 .day.odd-month { background: var(--month-b); }
@@ -363,14 +386,28 @@ button.small:hover { border-color: var(--accent); }
   border-radius: 8px;
   overflow: hidden;
 }
-.tile a {
+.tile .pick {
   display: flex;
   flex-direction: column;
-  color: inherit;
-  text-decoration: none;
   flex: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-.tile img, .tile .no-photo {
+/* Over the photo, inside the tile so the scroller doesn't clip it */
+.tile.selected::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--selected);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.tile .photo, .tile img, .tile .no-photo {
   display: block;
   width: 100%;
   aspect-ratio: 1;
@@ -397,7 +434,7 @@ button.small:hover { border-color: var(--accent); }
   text-shadow: 0 0 3px rgba(0, 0, 0, 0.9), 0 1px 2px rgba(0, 0, 0, 0.8);
   pointer-events: none;
 }
-.tile a:hover .common { text-decoration: underline; }
+.tile .pick:hover .common { text-decoration: underline; }
 
 /* On desktop the app fits the window: the choosers take the top 35% and the results scroll */
 @media (min-width: 760px) {
@@ -439,6 +476,24 @@ button.small:hover { border-color: var(--accent); }
   justify-content: space-between;
   gap: 12px;
 }
+
+/* A result's link to its observations on iNaturalist */
+.inat-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  padding: 2px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  /* Half the height */
+  border-radius: 6px;
+  background: rgba(80, 80, 80, 0.55);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.inat-link:hover { border-color: var(--selected); background: rgba(80, 80, 80, 0.75); }
 
 /* A result's button to add it to the comparison */
 .tile { position: relative; }
