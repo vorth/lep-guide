@@ -138,9 +138,8 @@ export const TimeChooser = props =>
   const yearTurns = createMemo( () => [ ...new Set( months()
     .filter( m => m % 12 === 0 || m % 12 === 11 ) .map( m => m + ( m % 12 === 11 ? 1 : 0 ) ) ) ] );
   const selected = createMemo( () => dayDate( mondayOf( weekIndex( time() ) ) ) );
-  // A day's circle's radius, as a share of the largest, which is for the most observed day
-  const most = createMemo( () => props.observations ? Math .max( 0, ...props.observations .values() ) : 0 );
-  const dot = monthDay => most() ? Math .sqrt( ( props.observations .get( monthDay ) ?? 0 ) / most() ) : 0;
+  // A day's circle's radius, in units of one observation's (--dot-px)
+  const dot = monthDay => Math .sqrt( props.observations ?.get( monthDay ) ?? 0 );
 
   // Animated scrolling, cancelled by any new scrolling
   let frame = 0;

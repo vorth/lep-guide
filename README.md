@@ -16,7 +16,7 @@ The compare screen needs Vite's dev server, which fetches what it needs from BoA
 
 ## The compare screen
 
-At `/compare`: one column per species or subspecies, each with its BoA pinned specimen photos and then its type specimen photos. Clicking a photo opens its BoA page. **Dorsal** / **Ventral** switches every column to that side. **Add taxon…** opens BoA's taxonomy to pick from. Drag a column's header to move it; × closes it. The columns are remembered, and shared by every window of the app. The details are in [docs/compare-spec.md](docs/compare-spec.md).
+At `/compare`: one column per species or subspecies, each with its BoA pinned specimen photos and then its type specimen photos. Clicking a photo opens its BoA page. **Flip** switches every column between dorsal and ventral; the label beside it says which is showing. **Add taxon…** opens BoA's taxonomy to pick from. Drag a column's header to move it; × closes it. The columns are remembered, and shared by every window of the app. The details are in [docs/compare-spec.md](docs/compare-spec.md).
 
 ## URL parameters
 

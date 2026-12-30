@@ -7,8 +7,8 @@ the same app as the explorer (`/`), and can be open in its own window.
 ## Layout
 
 - **Header**: one narrow row across the full width with
-  - a **Dorsal / Ventral** toggle, for the whole page. It isn't remembered: the page always opens
-    on dorsal.
+  - a "Showing: dorsal" (or ventral) label and a **Flip** button that switches sides, for the
+    whole page. It isn't remembered: the page always opens on dorsal.
   - an **Add taxon…** button, which opens the taxon dialog.
 - **Columns** fill the rest of the window, one per taxon.
   - All columns have the same width, between 200px and 300px.

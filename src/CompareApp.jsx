@@ -162,12 +162,12 @@ export const CompareApp = () =>
   return (
     <div class="compare-app">
       <header class="compare-header">
-        <div class="side-toggle" role="group" aria-label="Side shown">
-          <For each={ [ 'dorsal', 'ventral' ] }>{ s => (
-            <button type="button" class="small" aria-pressed={ side() === s } onClick={ () => setSide( s ) }>
-              { s === 'dorsal' ? 'Dorsal' : 'Ventral' }
-            </button>
-          ) }</For>
+        <div class="side-toggle">
+          {/* Both sides' names take the same space, the hidden one invisible, so the button stays put */}
+          <span aria-live="polite">Showing: <span class="side-name">
+            <For each={ [ 'dorsal', 'ventral' ] }>{ s => <span class={ { hidden: side() !== s } }>{ s }</span> }</For>
+          </span></span>
+          <button type="button" class="small" onClick={ () => setSide( s => s === 'dorsal' ? 'ventral' : 'dorsal' ) }>Flip</button>
         </div>
         <button type="button" class="small" onClick={ () => setAdding( true ) }>Add taxon…</button>
       </header>
